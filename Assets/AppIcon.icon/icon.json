@@ -1,0 +1,11 @@
+{
+  "fill": { "solid": "srgb:0.885,0.940,1.000,1.000" },
+  "groups": [{
+    "layers": [{ "image-name": "Cloud02A.png", "name": "02A" }],
+    "opacity": 1,
+    "shadow": {"kind":"neutral","opacity":0},
+    "translucency": {"enabled":false,"value":0},
+    "specular": false
+  }],
+  "supported-platforms":{"squares":["macOS"]}
+}
