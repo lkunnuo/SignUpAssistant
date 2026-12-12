@@ -21,7 +21,8 @@ Assert-Result ($a.Width -ge 16) "Shell icon pixels $($a.Width)"
 $temp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $temp | Out-Null
 $test = Join-Path $temp "Tests.exe"
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo "/r:$exePath" "/out:$test" "$PSScriptRoot\Tests.cs"
+$refs=Get-ChildItem (Join-Path (Split-Path $exePath) "*.dll") | ForEach-Object { Copy-Item $_ $temp; "/r:$($_.FullName)" }
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo @refs "/r:$exePath" "/out:$test" "$PSScriptRoot\Tests.cs" "$PSScriptRoot\MailTests.cs"
 if ($LASTEXITCODE) { throw "Test build failed" }
 Copy-Item $exePath $temp
 & $test $exePath

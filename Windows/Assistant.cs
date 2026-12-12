@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 using System.Reflection;
 
 [assembly: AssemblyTitle("注册助手 · Windows")]
-[assembly: AssemblyVersion("8.2.1.0")]
+[assembly: AssemblyVersion("8.2.2.0")]
 
 public class Records {
     public List<string> Sites = new List<string>();
@@ -20,7 +20,7 @@ public class Records {
     public bool Large;
 }
 
-public class Assistant : Form {
+public partial class Assistant : Form {
     readonly string path;
     Records data;
     readonly TabControl tabs = new TabControl { Dock = DockStyle.Fill };
@@ -50,7 +50,7 @@ public class Assistant : Form {
     public Assistant(string file) {
         path = file;
         data = File.Exists(path) ? Read(path) : new Records();
-        Text = "注册助手  ·  Windows 8.2.1";
+        Text = "注册助手  ·  Windows 8.2.2";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(800, 620);
@@ -81,16 +81,12 @@ public class Assistant : Form {
         };
 
         p = Page("收信");
-        Note(p, "本地预览", "仅打开你选择的一封 UTF-8 纯文本邮件。不会连接邮箱。切换标签即清空。");
-        Hint(p, "可选筛选条件 · 首行 To: 后的单个邮箱地址");
-        p.Controls.Add(query);
-        Row(p, Button("选择文本…", Choose), Button("合成示例", () => ShowMail(Sample)), Button("清空", Clear));
-        query.TextChanged += delegate { preview.Clear(); };
+        MakeInbox(p);
         preview.Multiline = true;
         preview.ReadOnly = true;
         preview.MaxLength = 65536;
         preview.ScrollBars = ScrollBars.Vertical;
-        preview.Height = 210;
+        preview.Height = 160;
         p.Controls.Add(preview);
         tabs.SelectedIndexChanged += delegate { Clear(); };
 
@@ -101,14 +97,14 @@ public class Assistant : Form {
         p.Controls.Add(accounts);
 
         p = Page("设置");
-        Note(p, "通用与隐私", "默认离线，无邮箱授权。系统浏览器使用自己的 Cookie、历史与登录状态。");
+        Note(p, "通用与隐私", "默认离线，连接 Gmail 后仅本次读取。系统浏览器使用自己的 Cookie、历史与登录状态。");
         Hint(p, "本地记录由当前 Windows 用户加密保存。同一用户下的程序可能读取。");
-        Hint(p, "输入框仅在本次使用时保留。请勿输入口令或带有密钥的链接。");
+        Hint(p, "应用专用密码不保存。请勿输入主密码或带有密钥的链接。");
         large.Checked = data.Large;
         p.Controls.Add(large);
         Row(p, Button("应用设置", () => Save(r => r.Large = large.Checked)),
             Button("重置字号", () => { large.Checked = false; Save(r => r.Large = false); }));
-        Hint(p, "注册助手 8.2.1  ·  02A 云瓷  ·  未签名便携版");
+        Hint(p, "注册助手 8.2.2  ·  02A 云瓷  ·  未签名便携版");
         RefreshLists();
         status.Text = "离线  ·  未连接邮箱";
     }
@@ -242,6 +238,7 @@ public class Assistant : Form {
         if (Confirm("确认已手动注册成功并保存？\n" + value)) Save(r => r.Accounts.Add(value));
     }
     void Clear() {
+        EndSession();
         query.Clear();
         preview.Clear();
         status.Text = "离线  ·  未连接邮箱";

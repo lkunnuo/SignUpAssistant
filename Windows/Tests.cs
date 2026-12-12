@@ -7,11 +7,24 @@ using System.Diagnostics;
 
 class TestForm : Assistant {
     public bool Accept;
+    public FixtureReader Mock;
+    bool deny, empty;
+    protected override GmailReader CreateReader() {
+        Mock = new FixtureReader();
+        Mock.Fixture.Denied = deny;
+        Mock.Fixture.Empty = empty;
+        return Mock;
+    }
+    public void InvalidLogin() { BeginGmail("fixture-no-mailbox@gmail.com", "bad"); }
+    public void FakeLogin(bool refuse, bool blank) {
+        deny = refuse; empty = blank;
+        BeginGmail("fixture-no-mailbox@gmail.com", new string('a', 16));
+    }
     public TestForm(string path) : base(path) {}
     protected override bool Confirm(string msg) { return Accept; }
 }
 
-class Tests {
+partial class Tests {
     static TestForm form;
     static TabControl tabs;
     static Control Field(string name) { return form.Controls.Find(name, true)[0]; }
@@ -38,7 +51,7 @@ class Tests {
                     p.WaitForInputIdle(8000);
                     System.Threading.Thread.Sleep(850);
                     p.Refresh();
-                    Check(p.Responding && p.MainWindowTitle.Contains("Windows 8.2.1"), "EXE startup");
+                    Check(p.Responding && p.MainWindowTitle.Contains("Windows 8.2.2"), "EXE startup");
                 } finally { if (!p.HasExited) p.CloseMainWindow(); }
                 Check(p.WaitForExit(5000) && p.ExitCode == 0, "EXE exit");
             }
@@ -70,6 +83,7 @@ class Tests {
         Click("保存地址");
         Check(Count("addresses") == 1, "alias");
         Page(2);
+        MailTests();
         Field("query").Text = "other@example.invalid";
         Click("合成示例");
         Check(Field("preview").Text.Length == 0, "unrelated recipient");
