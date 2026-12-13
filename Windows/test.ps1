@@ -22,7 +22,7 @@ $temp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $temp | Out-Null
 $test = Join-Path $temp "Tests.exe"
 $refs=Get-ChildItem (Join-Path (Split-Path $exePath) "*.dll") | ForEach-Object { Copy-Item $_ $temp; "/r:$($_.FullName)" }
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo @refs "/r:$exePath" "/out:$test" "$PSScriptRoot\Tests.cs" "$PSScriptRoot\MailTests.cs"
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.Security.dll /r:System.Xaml.dll "/lib:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /r:WindowsBase.dll /r:PresentationCore.dll /r:PresentationFramework.dll @refs "/r:$exePath" "/out:$test" "$PSScriptRoot\Tests.cs" "$PSScriptRoot\MailTests.cs"
 if ($LASTEXITCODE) { throw "Test build failed" }
 Copy-Item $exePath $temp
 & $test $exePath

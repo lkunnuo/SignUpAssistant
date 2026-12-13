@@ -1,9 +1,10 @@
 ﻿using System;
-using System.Drawing;
+using System.Windows;
+using System.Windows.Controls;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Forms;
+
 using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Security;
@@ -70,40 +71,38 @@ public class GmailReader : IDisposable {
 }
 
 public partial class Assistant {
-    readonly ListBox letters = List("letters");
-    Button connectMail, refreshMail, openMail, localMail, sampleMail;
+    ListBox letters;
+    Button refreshMail, openMail;
     GmailReader session;
     GmailReader.Letter[] summaries;
     CancellationTokenSource pending;
     string account;
 
-    void MakeInbox(FlowLayoutPanel p) {
-        Note(p, "收信", "默认离线。连接后列出最近 25 封，点选再读正文。切换标签即断开。");
-        connectMail = Button("连接 Gmail…", PromptGmail);
-        refreshMail = Button("刷新", () => Request(null, null));
-        openMail = Button("读正文", ReadSelected);
-        localMail = Button("选择文本…", Choose);
-        sampleMail = Button("合成示例", () => ShowMail(Sample));
-        Row(p, connectMail, refreshMail, openMail, Button("断开并清空", Clear));
-        Hint(p, "按收件人或抄送地址筛选（选填，留空显示全部）");
-        p.Controls.Add(query);
+    void MakeInbox() {
+        letters = Find<ListBox>("letters");
+        Act("connectMail", PromptGmail);
+        refreshMail = Act("refreshMail", () => Request(null, null));
+        openMail = Act("openMail", ReadSelected);
+        Act("localMail", Choose);
+        Act("sampleMail", () => ShowMail(Sample));
+        Act("disconnect", Clear);
+        Act("clear", Clear);
         query.TextChanged += delegate { preview.Clear(); FilterList(); };
-        letters.Height = 115;
-        letters.SelectedIndexChanged += delegate { preview.Clear(); };
-        letters.DoubleClick += delegate { ReadSelected(); };
-        p.Controls.Add(letters);
-        Row(p, localMail, sampleMail, Button("清空", Clear));
-        FormClosed += delegate { EndSession(); };
+        letters.SelectionChanged += delegate { preview.Clear(); };
+        letters.MouseDoubleClick += delegate { ReadSelected(); };
+        Closed += delegate { EndSession(); };
         UpdateMailButtons();
     }
 
     void UpdateMailButtons() {
         bool online = session != null;
-        connectMail.Enabled = localMail.Enabled = sampleMail.Enabled = !online;
-        openMail.Enabled = refreshMail.Enabled = online && pending == null;
-        letters.Enabled = query.Enabled = pending == null;
-        letters.Visible = online;
-        localMail.Parent.Visible = !online;
+        ShowPart("intro", !online);
+        ShowPart("offlineActions", !online);
+        ShowPart("mailActions", online);
+        ShowPart("letters", online);
+        Find<TextBlock>("mailHeading").Text = online ? account : "本地预览";
+        openMail.IsEnabled = refreshMail.IsEnabled = online && pending == null;
+        letters.IsEnabled = query.IsEnabled = pending == null;
     }
 
     void FilterList() {
@@ -192,33 +191,4 @@ public partial class Assistant {
         }
     }
 
-    void PromptGmail() {
-        using (var dialog = new Form { Text = "连接个人 Gmail", Font = Font, ClientSize = new Size(550, 400),
-            StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false }) {
-            var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16),
-                FlowDirection = FlowDirection.TopDown, AutoScroll = true, WrapContents = false };
-            dialog.Controls.Add(panel);
-            var address = Input("gmailAddress");
-            var secret = Input("appPassword");
-            secret.UseSystemPasswordChar = true;
-            secret.MaxLength = 24;
-            Hint(panel, "个人邮箱（完整的 @gmail.com 地址）");
-            panel.Controls.Add(address);
-            Hint(panel, "Google 应用专用密码（16 位，请勿输入主密码）");
-            panel.Controls.Add(secret);
-            var info = new Label { AutoSize = true, MaximumSize = new Size(475,0),
-                Text = "开启两步验证后，在 Google 账号中生成应用专用密码。\r\n\r\n仅连接 imap.gmail.com:993，读取收件箱最近 25 封的摘要和结构。应用只读，密码本身权限更广。不会保存密码或邮件。断开后可在 Google 账号中撤销密码。" };
-            panel.Controls.Add(info);
-            var yes = new Button { AutoSize = true, Text = "同意并连接", DialogResult = DialogResult.OK };
-            var no = new Button { AutoSize = true, Text = "取消", DialogResult = DialogResult.Cancel };
-            Row(panel, yes, no);
-            dialog.CancelButton = no;
-            if (dialog.ShowDialog(this) == DialogResult.OK) {
-                string code = secret.Text;
-                secret.Clear();
-                BeginGmail(address.Text, code);
-            }
-            secret.Clear();
-        }
-    }
 }

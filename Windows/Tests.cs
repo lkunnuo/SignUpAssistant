@@ -2,7 +2,11 @@
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Windows.Forms;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Diagnostics;
 
 class TestForm : Assistant {
@@ -26,18 +30,31 @@ class TestForm : Assistant {
 
 partial class Tests {
     static TestForm form;
-    static TabControl tabs;
-    static Control Field(string name) { return form.Controls.Find(name, true)[0]; }
-    static int Count(string name) { return ((ListBox)Field(name)).Items.Count; }
-    static void Page(int i) {
-        tabs = form.Controls.OfType<TabControl>().Single();
-        tabs.SelectedIndex = i;
-        Application.DoEvents();
+    static T Element<T>(string name) where T : FrameworkElement {
+        return (T)((Grid)form.Content).FindName(name);
     }
+    static TextBox Field(string name) { return Element<TextBox>(name); }
+    static int Count(string name) { return Element<ListBox>(name).Items.Count; }
+    static void Pump() {
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => {}));
+    }
+    static void Page(int i) { Click("nav" + i); }
     static void Click(string name) {
-        tabs.SelectedTab.Controls[0].Controls.OfType<FlowLayoutPanel>()
-            .SelectMany(p => p.Controls.OfType<Button>()).Single(b => b.Text == name).PerformClick();
-        Application.DoEvents();
+        var b = Element<Button>(name);
+        if (!b.IsEnabled || !b.IsVisible) throw new Exception("Disabled or hidden button " + name);
+        b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Pump();
+    }
+    static void Snapshot(string name) {
+        string directory = Environment.GetEnvironmentVariable("SIGNUP_TEST_IMAGES");
+        if (String.IsNullOrEmpty(directory)) return;
+        var view = (Grid)form.Content;
+        view.UpdateLayout();
+        var image = new RenderTargetBitmap((int)view.ActualWidth,(int)view.ActualHeight,96,96,PixelFormats.Pbgra32);
+        image.Render(view);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        using (var output = File.Create(Path.Combine(directory,name + ".png"))) encoder.Save(output);
     }
     static void Check(bool ok, string label) {
         Console.WriteLine((ok ? "PASS " : "FAIL ") + label);
@@ -46,19 +63,22 @@ partial class Tests {
     [STAThread]
     static int Main(string[] args) {
         try {
-            using (var p = Process.Start(args[0])) {
+            using (var p = Process.Start(args[0],"--preview-only")) {
                 try {
                     p.WaitForInputIdle(8000);
-                    System.Threading.Thread.Sleep(850);
+                    System.Threading.Thread.Sleep(1500);
                     p.Refresh();
-                    Check(p.Responding && p.MainWindowTitle.Contains("Windows 8.2.2"), "EXE startup");
+                    Check(p.Responding && p.MainWindowTitle.Contains("Windows 8.3.0"), "EXE startup");
                 } finally { if (!p.HasExited) p.CloseMainWindow(); }
                 Check(p.WaitForExit(5000) && p.ExitCode == 0, "EXE exit");
             }
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.DispatcherUnhandledException += (sender,e) => { Console.WriteLine("UI error " + e.Exception.GetType().FullName + " " + e.Exception.Message); Environment.Exit(1); };
+            System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             Run();
             return 0;
-        } catch (Exception e) { Console.Error.WriteLine(e); return 1; }
-        finally { if (form != null) form.Dispose(); }
+        } catch (Exception e) { Console.WriteLine("FAIL " + e.GetType().FullName + " " + e.Message); return 1; }
+        finally { if (form != null) form.Close(); }
     }
     static void Run() {
         Check(Assistant.Origin("Example.invalid:8443/a") == "https://example.invalid:8443/", "origin");
@@ -72,25 +92,45 @@ partial class Tests {
         form = new TestForm(file);
         form.Show();
         Page(0);
+        Snapshot("home");
+        Check(Element<Panel>("tiles").Children.Count == 6, "six preset tiles");
+        Field("search").Text = "github";
+        Check(Element<Panel>("tiles").Children.Count == 1, "filter preset");
+        var tile = (Border)Element<Panel>("tiles").Children[0];
+        var choose = ((DockPanel)tile.Child).Children.OfType<Button>().Last();
+        choose.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Field("site").Text == "https://github.com/", "select card without opening browser");
+        Field("search").Clear();
+        Page(6);
+        Check(Element<ScrollViewer>("page6").IsVisible, "about");
+        Page(5);
+        Check(Element<ScrollViewer>("page5").IsVisible, "guide");
+        Page(0);
         Check(!File.Exists(file), "fresh start");
         Field("site").Text = "example.invalid";
-        Click("收藏站点");
-        Click("收藏站点");
-        Check(Count("sites") == 1, "save and deduplicate");
+        Click("favorite");
+        Click("favorite");
+        Check(Element<Panel>("tiles").Children.Count == 7, "save and deduplicate");
         Page(1);
+        Field("target").Text = "example.test" + "@gmail.com";
+        Click("plus");
+        Check(Field("alias").Text.StartsWith("example.test+") && Count("addresses")==0, "single unsaved Gmail alias preview");
         Field("alias").Text = "learner@example.invalid";
         Field("target").Text = "target@example.invalid";
-        Click("保存地址");
+        Click("saveAddress");
         Check(Count("addresses") == 1, "alias");
+        Click("useAlias");
+        Check(Field("login").Text == "learner@example.invalid", "choose address for registration");
         Page(2);
+        Snapshot("inbox");
         MailTests();
         Field("query").Text = "other@example.invalid";
-        Click("合成示例");
+        Click("sampleMail");
         Check(Field("preview").Text.Length == 0, "unrelated recipient");
         Field("query").Text = "LEARNER@example.invalid";
-        Click("合成示例");
+        Click("sampleMail");
         Check(Field("preview").Text.Contains("练习回执"), "matched synthetic mail");
-        Click("清空");
+        Click("clear");
         string body = new string('a',65535) + "Z";
         File.WriteAllText(mail,body);
         form.ReadMail(mail);
@@ -98,33 +138,48 @@ partial class Tests {
         File.AppendAllText(mail,"x");
         form.ReadMail(mail);
         Check(Field("preview").Text.Length == 0,"oversize rejected");
-        Click("合成示例");
+        Click("sampleMail");
         Page(3);
-        Click("确认并记录…");
+        Click("record");
         Check(Count("accounts")==0,"account cancellation");
         form.Accept = true;
-        Click("确认并记录…");
-        Click("确认并记录…");
+        Click("record");
+        Click("record");
         Check(Count("accounts")==1,"account confirmation and deduplication");
-        ((ListBox)Field("accounts")).SelectedIndex = 0;
+        Element<ListBox>("accounts").SelectedIndex = 0;
         form.Accept = false;
-        Click("删除所选");
+        Click("removeAccount");
         Check(Count("accounts")==1,"delete cancelled");
         form.Accept = true;
-        Click("删除所选");
+        Click("removeAccount");
         Check(Count("accounts")==0,"delete confirmed");
         Page(4);
         Check(Field("preview").Text.Length == 0, "preview cleared");
-        tabs.SelectedTab.Controls[0].Controls.OfType<CheckBox>().Single().Checked = true;
-        Click("应用设置");
+        Element<CheckBox>("large").IsChecked = true;
+        Element<CheckBox>("dark").IsChecked = true;
+        Click("apply");
         form.Close();
         Check(!Encoding.UTF8.GetString(File.ReadAllBytes(file)).Contains("example.invalid"), "encrypted file");
         form = new TestForm(file);
         form.Show();
         Page(4);
-        Check(form.Font.Size == 13, "restore settings");
-        Click("重置字号");
-        Check(form.Font.Size == 11 && Count("sites")==1 && Count("addresses")==1, "reset retains data");
+        Check(form.FontSize == 16 && Element<CheckBox>("dark").IsChecked == true, "restore settings");
+        form.Width = 930; form.Height = 690;
+        Page(0); Snapshot("dark");
+        Page(1); Snapshot("address");
+        Page(2); Snapshot("compact");
+        Page(3); Snapshot("account");
+        Page(4); Snapshot("settings");
+        Click("reset");
+        Check(form.FontSize == 14 && Element<Panel>("tiles").Children.Count==7 && Count("addresses")==1, "reset retains data");
+        form.Close();
+        var previous = Encoding.UTF8.GetBytes(@"{""Sites"":[""https://example.invalid/""],""Addresses"":[],""Accounts"":[],""Large"":false}");
+        var protectedBytes = System.Security.Cryptography.ProtectedData.Protect(previous,null,System.Security.Cryptography.DataProtectionScope.CurrentUser);
+        File.WriteAllBytes(file, protectedBytes);
+        form = new TestForm(file);
+        form.Show();
+        Pump();
+        Check(Element<Panel>("tiles").Children.Count == 7 && File.ReadAllBytes(file).SequenceEqual(protectedBytes), "8.2 records load without modification");
         form.Close();
         File.WriteAllText(file,"invalid");
         bool rejected = false;

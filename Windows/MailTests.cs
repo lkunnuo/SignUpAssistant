@@ -3,7 +3,11 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using System.Windows.Forms;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using MailKit.Security;
 
 // Entirely in memory. Never connect a synthetic login to a network socket.
@@ -89,28 +93,28 @@ partial class Tests {
         var start = DateTime.UtcNow;
         do {
             Thread.Sleep(20);
-            Application.DoEvents();
+            Pump();
             if ((DateTime.UtcNow - start).TotalSeconds > 5) throw new TimeoutException();
-        } while (!Field("query").Enabled);
+        } while (!Field("query").IsEnabled);
     }
     static void MailTests() {
         Check(form.Mock == null, "no startup connection");
         form.InvalidLogin();
         Check(form.Mock == null, "invalid input rejected locally");
-        var timer = new System.Windows.Forms.Timer { Interval = 100 };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         timer.Tick += delegate {
-            var dialog = Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.Text == "连接个人 Gmail");
+            var dialog = form.OwnedWindows.Cast<Window>().FirstOrDefault(f => f.Title == "连接个人 Gmail");
             if (dialog == null) return;
             timer.Stop();
-            dialog.Controls.Find("gmailAddress", true)[0].Text = "fixture-no-mailbox@gmail.com";
-            var field = (TextBox)dialog.Controls.Find("appPassword", true)[0];
-            Check(field.UseSystemPasswordChar, "masked prompt");
-            field.Text = new string('a', 16);
-            dialog.DialogResult = DialogResult.OK;
+            var fields = ((StackPanel)dialog.Content).Children.OfType<Border>().ToArray();
+            ((TextBox)fields[0].Child).Text = "fixture-no-mailbox@gmail.com";
+            var field = (PasswordBox)fields[1].Child;
+            Check(field.IsVisible, "masked prompt");
+            field.Password = new string('a', 16);
+            dialog.DialogResult = true;
         };
         timer.Start();
-        Click("连接 Gmail…");
-        timer.Dispose();
+        Click("connectMail");
         WaitForMail();
         var s = form.Mock.Fixture;
         Check(s.Examined && s.Lists == 1 && Count("letters")==1 && s.Reads==0, "EXAMINE and latest 25 without body");
@@ -119,24 +123,25 @@ partial class Tests {
         Field("query").Text = "COPY@example.invalid";
         Check(Count("letters")==1, "Cc match");
         Field("query").Text = "alias@example.invalid";
-        ((ListBox)Field("letters")).SelectedIndex = 0;
-        Click("读正文");
+        Element<ListBox>("letters").SelectedIndex = 0;
+        Click("openMail");
         WaitForMail();
+        Snapshot("mail");
         Check(s.Reads==1 && Field("preview").Text.Contains("Example mail"), "UID BODY.PEEK plain text");
         s.Html = true;
-        Click("刷新");
+        Click("refreshMail");
         WaitForMail();
         Check(s.Lists==2 && Field("preview").Text.Length==0, "manual refresh clears preview");
-        ((ListBox)Field("letters")).SelectedIndex = 0;
-        Click("读正文");
+        Element<ListBox>("letters").SelectedIndex = 0;
+        Click("openMail");
         WaitForMail();
         Check(s.Reads==2 && Field("preview").Text.Contains("Example") && !Field("preview").Text.Contains("<img"), "HTML converted to text");
         Check(!s.Unexpected, "only expected IMAP commands");
         s.Delayed = true;
-        Click("刷新");
-        Click("断开并清空");
+        Click("refreshMail");
+        Click("disconnect");
         Thread.Sleep(600);
-        Application.DoEvents();
+        Pump();
         Check(Count("letters")==0 && Field("preview").Text.Length==0, "cancelled results discarded");
         form.FakeLogin(true,false);
         WaitForMail();
@@ -146,6 +151,6 @@ partial class Tests {
         Check(form.Mock.Fixture.Examined && Count("letters")==0, "empty mailbox");
         Page(1);
         Page(2);
-        Check(!Field("letters").Visible, "leave page disconnects");
+        Check(!Element<ListBox>("letters").IsVisible, "leave page disconnects");
     }
 }
