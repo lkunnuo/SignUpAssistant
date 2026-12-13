@@ -21,10 +21,10 @@ try {
         if ($key -eq 'system.formats.asn1') { Copy-Item "$dest\THIRD-PARTY-NOTICES.TXT" $stage }
     }
     $refs=Get-ChildItem "$stage\*.dll" | ForEach-Object {"/r:$($_.FullName)"}
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.Xaml.dll "/lib:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /r:WindowsBase.dll /r:PresentationCore.dll /r:PresentationFramework.dll /target:winexe /optimize+ /platform:anycpu /win32icon:Cloud02A.ico /r:System.Security.dll /r:System.Web.Extensions.dll @refs "/out:$stage\SignUpAssistant.exe" /resource:Desk.xaml,Desk.xaml /resource:../Assets/AppIcon.icon/Assets/Cloud02A.png,Logo.png Assistant.cs Gmail.cs Desk.cs
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.Xaml.dll "/lib:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /r:WindowsBase.dll /r:PresentationCore.dll /r:PresentationFramework.dll /target:winexe /optimize+ /platform:anycpu /win32icon:Cloud02A.ico /r:System.Security.dll /r:System.Web.Extensions.dll @refs "/out:$stage\SignUpAssistant.exe" /resource:Desk.xaml,Desk.xaml /resource:../Assets/AppIcon.icon/Assets/Cloud02A.png,Logo.png Assistant.cs Gmail.cs Desk.cs About.cs
     if ($LASTEXITCODE) { throw 'Build failed' }
-    Copy-Item practice.html,README.md,Home-Windows.png,..\ATTRIBUTION.md,Dependencies.txt,packages.lock -Destination $stage
-    $name = 'SignUpAssistant-8.3.0-Windows.zip'
+    Copy-Item practice.html,README.md,Home-Windows.png,About-Windows.png,..\ATTRIBUTION.md,Dependencies.txt,packages.lock -Destination $stage
+    $name = 'SignUpAssistant-8.4-Windows.zip'
     Compress-Archive -Path $stage -DestinationPath "$Out\$name"
     $hash = (Get-FileHash "$Out\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $name" | Set-Content "$Out\SHA256SUMS.txt" -Encoding ASCII

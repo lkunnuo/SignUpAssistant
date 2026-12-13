@@ -25,5 +25,6 @@ $refs=Get-ChildItem (Join-Path (Split-Path $exePath) "*.dll") | ForEach-Object {
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.Security.dll /r:System.Xaml.dll "/lib:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /r:WindowsBase.dll /r:PresentationCore.dll /r:PresentationFramework.dll @refs "/r:$exePath" "/out:$test" "$PSScriptRoot\Tests.cs" "$PSScriptRoot\MailTests.cs"
 if ($LASTEXITCODE) { throw "Test build failed" }
 Copy-Item $exePath $temp
+Copy-Item (Join-Path (Split-Path $exePath) "practice.html") $temp
 & $test $exePath
 if ($LASTEXITCODE) { throw "Tests failed" }

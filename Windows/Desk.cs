@@ -30,7 +30,15 @@ public partial class Assistant {
     }
     void TryAction(Action action) {
         try { action(); }
-        catch (FormatException) { status.Text = "请检查域名、邮箱或编码。网址不能包含凭据、参数或片段。"; }
+        catch (System.Text.DecoderFallbackException) { status.Text = "无法解码。请将邮件另存为 UTF-8 纯文本后重新选择。"; }
+        catch (FormatException) {
+            status.Text = current == 1 ? "请核对邮箱格式，填写地址和最终收件邮箱。两者相同可点「使用相同地址」。" :
+                current == 2 ? "请检查筛选邮箱和文本首行的 To 地址，或清空筛选后重试。" :
+                current == 3 ? "请同时填写有效的网站域名和完整邮箱地址。" :
+                "请填写域名或 HTTPS 网址，移除登录凭据、查询参数与 # 片段。";
+        }
+        catch (UnauthorizedAccessException) { status.Text = "文件访问受限。请检查当前用户的文件权限，再重试。"; }
+        catch (System.IO.IOException) { status.Text = "文件无法读写。请检查文件位置、占用情况与剩余空间。"; }
         catch { status.Text = "操作失败。请检查文件、访问权限或默认浏览器设置。"; }
     }
     static Brush Paint(string s) { return (Brush)new BrushConverter().ConvertFromString(s); }
@@ -49,7 +57,7 @@ public partial class Assistant {
     }
 
     void LayoutDesk() {
-        Title = "注册助手  ·  Windows 8.3.0";
+        Title = "注册助手  ·  Windows " + ReleaseVersion;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Width = Math.Min(1100, SystemParameters.WorkArea.Width);
         Height = Math.Min(764, SystemParameters.WorkArea.Height);
@@ -90,13 +98,13 @@ public partial class Assistant {
             }
             if (current == 0 && e.Key == Key.Enter) { TryAction(Open); e.Handled = true; }
         };
-        Act("aboutHelp", () => SelectPage(5));
+        PrepareAbout();
         Act("plus", MakePlus);
         Act("help", () => SelectPage(5));
-        Act("first", () => SelectPage(5));
+        Act("first", () => OpenLesson(0));
         Act("virtual", () => SelectPage(1));
         Act("bind", () => SelectPage(2));
-        Act("mailHelp", () => SelectPage(5));
+        Act("mailHelp", () => OpenLesson(1));
         Act("manage", () => SelectPage(1));
         Act("inbox", () => SelectPage(2));
         Act("library", () => SelectPage(3));
@@ -106,6 +114,10 @@ public partial class Assistant {
         Act("start", Open);
         Act("favorite", AddSite);
         Act("addSite", () => Prompt(false));
+        Act("recoverSites", () => {
+            if (String.IsNullOrWhiteSpace(Box("search").Text)) Prompt(false);
+            else Box("search").Clear();
+        });
         Box("search").TextChanged += delegate { RefreshTiles(); };
         Find<System.Windows.Controls.Primitives.UniformGrid>("tiles").SizeChanged += delegate { ResizeGrid(); };
         site.TextChanged += delegate {
@@ -136,6 +148,11 @@ public partial class Assistant {
         SelectPage(0);
     }
     void SelectPage(int next) {
+        if (next == 5) {
+            ShowPart("guideIndex", true);
+            ShowPart("lesson", false);
+            Find<ScrollViewer>("page5").ScrollToTop();
+        }
         if (current == next) return;
         if (current == 2) Clear();
         current = next;
@@ -282,6 +299,9 @@ public partial class Assistant {
             panel.Children.Add(card);
         }
         ShowPart("noHits", panel.Children.Count == 0);
+        Find<TextBlock>("emptyLabel").Text = filter.Length == 0 ? "还没有常用网站" : "没有匹配的网站";
+        Find<TextBlock>("emptyHint").Text = filter.Length == 0 ? "收藏常用域名，之后可以直接选用。" : "试试网站简称或域名的一部分。";
+        Find<Button>("recoverSites").Content = filter.Length == 0 ? "添加网站" : "清空搜索";
         ResizeGrid();
         UpdateSelection();
     }

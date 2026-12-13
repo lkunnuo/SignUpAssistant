@@ -10,7 +10,7 @@ using System.Windows.Media.Imaging;
 using System.Diagnostics;
 
 class TestForm : Assistant {
-    public bool Accept;
+    public bool Accept, PracticeAsked;
     public FixtureReader Mock;
     bool deny, empty;
     protected override GmailReader CreateReader() {
@@ -25,7 +25,7 @@ class TestForm : Assistant {
         BeginGmail("fixture-no-mailbox@gmail.com", new string('a', 16));
     }
     public TestForm(string path) : base(path) {}
-    protected override bool Confirm(string msg) { return Accept; }
+    protected override bool Confirm(string msg) { PracticeAsked = msg.Contains("练习页"); return Accept; }
 }
 
 partial class Tests {
@@ -68,7 +68,7 @@ partial class Tests {
                     p.WaitForInputIdle(8000);
                     System.Threading.Thread.Sleep(1500);
                     p.Refresh();
-                    Check(p.Responding && p.MainWindowTitle.Contains("Windows 8.3.0"), "EXE startup");
+                    Check(p.Responding && p.MainWindowTitle.Contains("Windows 8.4"), "EXE startup");
                 } finally { if (!p.HasExited) p.CloseMainWindow(); }
                 Check(p.WaitForExit(5000) && p.ExitCode == 0, "EXE exit");
             }
@@ -94,6 +94,10 @@ partial class Tests {
         Page(0);
         Snapshot("home");
         Check(Element<Panel>("tiles").Children.Count == 6, "six preset tiles");
+        Field("search").Text = "absent.invalid";
+        Check(Element<StackPanel>("noHits").IsVisible, "empty search state");
+        Click("recoverSites");
+        Check(Field("search").Text == "" && Element<Panel>("tiles").Children.Count == 6, "restore search");
         Field("search").Text = "github";
         Check(Element<Panel>("tiles").Children.Count == 1, "filter preset");
         var tile = (Border)Element<Panel>("tiles").Children[0];
@@ -103,10 +107,50 @@ partial class Tests {
         Field("search").Clear();
         Page(6);
         Check(Element<ScrollViewer>("page6").IsVisible, "about");
-        Page(5);
-        Check(Element<ScrollViewer>("page5").IsVisible, "guide");
+        Check(Element<TextBlock>("aboutVersion").Text.Contains("8.4") && Element<TextBlock>("railVersion").Text=="8.4", "assembly version in about and sidebar");
+        Snapshot("about");
+        for(int i=0;i<3;i++) {
+            Click("section"+i);
+            Snapshot("section"+i);
+            for(int j=0;j<3;j++) {
+                var btn=Element<StackPanel>("lessonRows").Children.OfType<Button>().ElementAt(j);
+                var title=System.Windows.Automation.AutomationProperties.GetName(btn);
+                btn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Pump();
+                Check(Element<Border>("lesson").IsVisible && Element<TextBlock>("lessonTitle").Text==title &&
+                    Element<StackPanel>("lessonSteps").Children.Count==3, "open lesson "+i+"."+j);
+                if(i==1 && j==1) Snapshot("lesson");
+                Click("lessonBack");
+                Check(Element<ScrollViewer>("page6").IsVisible && (string)Element<Button>("section"+i).Tag=="active", "return to section "+i+"."+j);
+            }
+        }
+        Click("section0");
+        Element<StackPanel>("lessonRows").Children.OfType<Button>().ElementAt(1).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Pump();
+        Click("lessonAction");
+        Check(Element<DockPanel>("page2").IsVisible, "guide goes to inbox");
+        Page(6);
+        Click("aboutPractice");
+        Check(form.PracticeAsked, "offline practice confirmation and cancellation");
+        string practice = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "practice.html");
+        File.Move(practice, practice+".bak");
+        try {
+            form.PracticeAsked=false;
+            Click("aboutPractice");
+            Check(!form.PracticeAsked && Element<TextBlock>("status").Text.Contains("未找到练习页"), "missing practice guidance");
+        } finally { File.Move(practice+".bak",practice); }
+        Click("aboutHelp");
+        Check(Element<ScrollViewer>("page5").IsVisible && Element<StackPanel>("guideIndex").IsVisible, "guide");
+        Click("guideAbout");
+        Check(Element<ScrollViewer>("page6").IsVisible, "guide to about");
+        Page(4);
+        Click("settingsAbout");
+        Check(Element<ScrollViewer>("page6").IsVisible, "settings to about");
         Page(0);
         Check(!File.Exists(file), "fresh start");
+        Field("site").Text = "http://example.invalid";
+        Click("favorite");
+        Check(Element<TextBlock>("status").Text.Contains("HTTPS") && !File.Exists(file), "bad address advice");
         Field("site").Text = "example.invalid";
         Click("favorite");
         Click("favorite");
@@ -165,6 +209,7 @@ partial class Tests {
         Page(4);
         Check(form.FontSize == 16 && Element<CheckBox>("dark").IsChecked == true, "restore settings");
         form.Width = 930; form.Height = 690;
+        Page(6); Click("section1"); Snapshot("nightAbout");
         Page(0); Snapshot("dark");
         Page(1); Snapshot("address");
         Page(2); Snapshot("compact");
@@ -180,6 +225,16 @@ partial class Tests {
         form.Show();
         Pump();
         Check(Element<Panel>("tiles").Children.Count == 7 && File.ReadAllBytes(file).SequenceEqual(protectedBytes), "8.2 records load without modification");
+        form.Close();
+        var old = Encoding.UTF8.GetBytes(@"{""Sites"":[""https://example.invalid/""],""Addresses"":[""learner@example.invalid  →  inbox@example.invalid""],""Accounts"":[""https://example.invalid/  ·  learner@example.invalid""],""Hidden"":[""https://github.com/""],""Dark"":true,""Large"":true}");
+        var prior = System.Security.Cryptography.ProtectedData.Protect(old,null,System.Security.Cryptography.DataProtectionScope.CurrentUser);
+        File.WriteAllBytes(file, prior);
+        form = new TestForm(file);
+        form.Show(); Pump();
+        Check(File.ReadAllBytes(file).SequenceEqual(prior) && form.FontSize==16 && Element<CheckBox>("dark").IsChecked==true && Count("addresses")==1 && Count("accounts")==1 && Element<Panel>("tiles").Children.Count==6, "8.3 encrypted upgrade, hidden site and settings preserved");
+        Page(4); Click("reset"); form.Close();
+        form = new TestForm(file); form.Show(); Pump();
+        Check(Count("addresses")==1 && Count("accounts")==1 && form.FontSize==14 && Element<Panel>("tiles").Children.Count==6,"8.3 data survives save and restart");
         form.Close();
         File.WriteAllText(file,"invalid");
         bool rejected = false;

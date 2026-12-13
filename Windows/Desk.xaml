@@ -130,8 +130,8 @@
     <TextBlock FontWeight="Bold" FontSize="21" Margin="10,0,0,0">注册助手</TextBlock>
    </StackPanel>
    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}" Margin="10,10,10,0" Padding="3,15,3,12">
-    <Button x:Name="nav6" Style="{StaticResource Nav}" FontSize="13" Padding="5,0" Height="32">
-     <DockPanel><TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,6,0" FontSize="16"/><TextBlock>关于注册助手</TextBlock><TextBlock HorizontalAlignment="Right">8.3.0</TextBlock></DockPanel>
+    <Button AutomationProperties.Name="关于注册助手" x:Name="nav6" Style="{StaticResource Nav}" FontSize="13" Padding="5,0" Height="32">
+     <DockPanel><TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,6,0" FontSize="16"/><TextBlock>关于注册助手</TextBlock><TextBlock x:Name="railVersion" HorizontalAlignment="Right"/></DockPanel>
     </Button>
    </Border>
    <Button x:Name="nav5" Style="{StaticResource Nav}" DockPanel.Dock="Bottom" AutomationProperties.Name="使用指南"><DockPanel><TextBlock Style="{StaticResource Icon}" Text="&#xE897;" Width="32"/><TextBlock Text="使用指南"/><TextBlock x:Name="count5" HorizontalAlignment="Right" FontSize="12"/></DockPanel></Button>
@@ -178,7 +178,11 @@
     </Border>
     <Grid>
      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><UniformGrid x:Name="tiles" Columns="3" VerticalAlignment="Top"/></ScrollViewer>
-     <TextBlock x:Name="noHits" HorizontalAlignment="Center" Style="{StaticResource Muted}">没有匹配的网站</TextBlock>
+     <StackPanel x:Name="noHits" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <TextBlock x:Name="emptyLabel" Style="{StaticResource Head}" HorizontalAlignment="Center"/>
+      <TextBlock x:Name="emptyHint" Style="{StaticResource Muted}" Margin="0,7,0,10" HorizontalAlignment="Center"/>
+      <Button x:Name="recoverSites" Style="{StaticResource Link}" HorizontalAlignment="Center"/>
+     </StackPanel>
     </Grid>
    </DockPanel>
 
@@ -269,26 +273,63 @@
      <TextBlock Style="{StaticResource Muted}" Margin="0">默认离线。只在你确认后连接 Gmail，切换页面即断开。应用专用密码和邮件不写入本地记录。</TextBlock>
      <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0">网站、地址和账号标识由 Windows 按当前用户加密。同一用户下的程序可能读取。系统浏览器独立管理历史和登录状态。</TextBlock>
     </StackPanel></Border>
-    <Border Style="{StaticResource Card}"><StackPanel Orientation="Horizontal"><Image x:Name="aboutLogo" Width="52" Height="52"><Image.Clip><RectangleGeometry Rect="0,0,52,52" RadiusX="11" RadiusY="11"/></Image.Clip></Image><StackPanel Margin="16,0,0,0"><TextBlock Style="{StaticResource Head}">注册助手  8.3.0</TextBlock><TextBlock Style="{StaticResource Muted}" Margin="0">Windows 便携版   ·   02A 云瓷   ·   未签名</TextBlock></StackPanel></StackPanel></Border>
+    <Border Style="{StaticResource Card}"><DockPanel>
+     <Button x:Name="settingsAbout" Style="{StaticResource Link}" DockPanel.Dock="Right" VerticalAlignment="Center">关于注册助手  ›</Button>
+     <StackPanel Orientation="Horizontal"><Image x:Name="aboutLogo" Width="52" Height="52"><Image.Clip><RectangleGeometry Rect="0,0,52,52" RadiusX="11" RadiusY="11"/></Image.Clip></Image><StackPanel Margin="16,0,0,0"><TextBlock x:Name="settingsVersion" Style="{StaticResource Head}"/><TextBlock Style="{StaticResource Muted}" Margin="0">Windows 便携版   ·   02A 云瓷   ·   未签名</TextBlock></StackPanel></StackPanel></DockPanel></Border>
    </StackPanel></ScrollViewer>
-   <ScrollViewer x:Name="page5" VerticalScrollBarVisibility="Auto"><StackPanel>
+   <ScrollViewer x:Name="page5" VerticalScrollBarVisibility="Auto"><Grid>
+    <StackPanel x:Name="guideIndex">
+     <DockPanel Margin="0,0,0,14">
+      <Button x:Name="guideAbout" DockPanel.Dock="Right" Style="{StaticResource Link}">查看全部 9 条指引  ›</Button>
+      <TextBlock Style="{StaticResource Muted}">选择一个主题，或先做离线练习。</TextBlock>
+     </DockPanel>
     <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel><DockPanel><Button x:Name="practice" Style="{StaticResource Link}" DockPanel.Dock="Right" VerticalAlignment="Top">模拟注册</Button><StackPanel Orientation="Horizontal" Margin="0,0,0,20"><Border CornerRadius="10" Height="36" Width="36" HorizontalAlignment="Center"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#BB1261F2" Offset="0"/><GradientStop Color="#1261F2" Offset="1"/></LinearGradientBrush></Border.Background><TextBlock Style="{StaticResource Icon}" Text="&#xE774;" Foreground="White" HorizontalAlignment="Center" FontSize="17"/></Border><TextBlock Style="{StaticResource Head}" Text="网站注册" Margin="12,0,0,0"/></StackPanel></DockPanel><TextBlock Style="{StaticResource Muted}" Margin="0">选一张常用网站卡片，或输入域名。收藏按钮会保存网站根地址。开始注册前核对域名和端口，在系统浏览器中自行填写、验证和提交。邮箱仅供本机记录。</TextBlock></StackPanel></Border>
 <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel><DockPanel><Button x:Name="manage" Style="{StaticResource Link}" DockPanel.Dock="Right" VerticalAlignment="Top">管理地址</Button><StackPanel Orientation="Horizontal" Margin="0,0,0,20"><Border CornerRadius="10" Height="36" Width="36" HorizontalAlignment="Center"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#BB1261F2" Offset="0"/><GradientStop Color="#1261F2" Offset="1"/></LinearGradientBrush></Border.Background><TextBlock Style="{StaticResource Icon}" Text="&#xE715;" Foreground="White" HorizontalAlignment="Center" FontSize="17"/></Border><TextBlock Style="{StaticResource Head}" Text="邮箱与别名" Margin="12,0,0,0"/></StackPanel></DockPanel><TextBlock Style="{StaticResource Muted}" Margin="0">填写给网站的邮箱和最终收件邮箱，相同就点「使用相同地址」。选中地址簿中的记录后点「用于注册」。保存地址不会开通转发。</TextBlock></StackPanel></Border>
 <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel><DockPanel><Button x:Name="inbox" Style="{StaticResource Link}" DockPanel.Dock="Right" VerticalAlignment="Top">前往收件箱</Button><StackPanel Orientation="Horizontal" Margin="0,0,0,20"><Border CornerRadius="10" Height="36" Width="36" HorizontalAlignment="Center"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#BB1261F2" Offset="0"/><GradientStop Color="#1261F2" Offset="1"/></LinearGradientBrush></Border.Background><TextBlock Style="{StaticResource Icon}" Text="&#xE910;" Foreground="White" HorizontalAlignment="Center" FontSize="17"/></Border><TextBlock Style="{StaticResource Head}" Text="连接 Gmail" Margin="12,0,0,0"/></StackPanel></DockPanel><TextBlock Style="{StaticResource Muted}" Margin="0">开启两步验证，在 Google 账号中生成 16 位应用专用密码。仅在本机连接窗口输入，勿使用主密码。若没有此选项，请在官方客户端查收。点「刷新」查新信，双击读正文。</TextBlock></StackPanel></Border>
 <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel><DockPanel><Button x:Name="library" Style="{StaticResource Link}" DockPanel.Dock="Right" VerticalAlignment="Top">查看账号</Button><StackPanel Orientation="Horizontal" Margin="0,0,0,20"><Border CornerRadius="10" Height="36" Width="36" HorizontalAlignment="Center"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#BB1261F2" Offset="0"/><GradientStop Color="#1261F2" Offset="1"/></LinearGradientBrush></Border.Background><TextBlock Style="{StaticResource Icon}" Text="&#xE8D7;" Foreground="White" HorizontalAlignment="Center" FontSize="17"/></Border><TextBlock Style="{StaticResource Head}" Text="账号库" Margin="12,0,0,0"/></StackPanel></DockPanel><TextBlock Style="{StaticResource Muted}" Margin="0">注册成功后核对网站与邮箱，确认后再保存。账号库不保存密码。按 Ctrl+Tab 切换页面，按 F1 查看指南。</TextBlock></StackPanel></Border>
-   </StackPanel></ScrollViewer>
+   </StackPanel>
+    <Border Style="{StaticResource Card}" x:Name="lesson" Effect="{x:Null}" Visibility="Collapsed" Padding="26">
+     <StackPanel>
+      <Button x:Name="lessonBack" HorizontalAlignment="Left" Style="{StaticResource Link}">‹  返回关于注册助手</Button>
+      <TextBlock x:Name="lessonTitle" Style="{StaticResource Title}" Margin="6,18,0,12"/>
+      <StackPanel x:Name="lessonSteps"/>
+      <WrapPanel Margin="0,20,0,0">
+       <Button x:Name="lessonAction" Style="{StaticResource Main}"/>
+       <Button x:Name="lessonAll" Style="{StaticResource Link}" Margin="14,0,0,0">指南首页</Button>
+      </WrapPanel>
+     </StackPanel>
+    </Border>
+   </Grid></ScrollViewer>
    <ScrollViewer x:Name="page6" VerticalScrollBarVisibility="Auto">
-    <Border Style="{StaticResource Card}" Padding="32"><StackPanel>
-     <Image x:Name="brand" Width="92" Height="92"><Image.Clip><RectangleGeometry Rect="0,0,92,92" RadiusX="21" RadiusY="21"/></Image.Clip></Image>
-     <TextBlock Style="{StaticResource Title}" HorizontalAlignment="Center" Margin="0,14,0,6">注册助手</TextBlock>
-     <TextBlock Style="{StaticResource Muted}" HorizontalAlignment="Center">Windows 8.3.0   ·   02A 云瓷   ·   未签名便携版</TextBlock>
-     <TextBlock Style="{StaticResource Head}" Margin="0,27,0,10">快速上手</TextBlock>
-     <TextBlock Style="{StaticResource Muted}">选择常用网站，填写个人邮箱或从地址簿选择别名。核对主机后，用系统浏览器手动完成注册，再到账号库确认保存。你也可以先用离线练习熟悉操作。</TextBlock>
-     <TextBlock Style="{StaticResource Head}" Margin="0,24,0,10">数据与隐私</TextBlock>
-     <TextBlock Style="{StaticResource Muted}">网站、地址和账号标识由当前 Windows 用户加密保存。这里不保存密码。收件箱默认离线，连接 Gmail 后仅手动刷新，切换页面就会断开。</TextBlock>
-     <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0">本版不自动填写、验证或提交，不创建新邮箱。请仅管理你有权使用的资料，遵守网站条款。</TextBlock>
-     <Button x:Name="aboutHelp" HorizontalAlignment="Center" Style="{StaticResource Main}" Margin="0,20,0,0">查看使用指南</Button>
-    </StackPanel></Border>
+    <StackPanel>
+     <DockPanel Margin="3,2,3,14">
+      <Image x:Name="brand" Width="74" Height="74" Margin="0,0,16,0">
+       <Image.Clip><RectangleGeometry Rect="0,0,74,74" RadiusX="17" RadiusY="17"/></Image.Clip>
+      </Image>
+      <StackPanel VerticalAlignment="Center">
+       <WrapPanel>
+        <TextBlock Style="{StaticResource Title}" FontSize="24">注册助手</TextBlock>
+        <TextBlock x:Name="aboutVersion" Style="{StaticResource Muted}" Margin="12,4,0,0"/>
+       </WrapPanel>
+       <TextBlock Style="{StaticResource Muted}" Margin="0,5,0,0">整理邮箱和别名，查看来信，记住每个网站用过的账号。</TextBlock>
+      </StackPanel>
+     </DockPanel>
+     <Border Background="{DynamicResource Rail}" CornerRadius="15" Padding="4" Margin="0,0,0,14">
+      <UniformGrid Columns="3" AutomationProperties.Name="介绍内容">
+       <Button x:Name="section0" Style="{StaticResource Nav}" HorizontalContentAlignment="Center" Height="38" Margin="2">快速上手</Button>
+       <Button x:Name="section1" Style="{StaticResource Nav}" HorizontalContentAlignment="Center" Height="38" Margin="2">隐私与权限</Button>
+       <Button x:Name="section2" Style="{StaticResource Nav}" HorizontalContentAlignment="Center" Height="38" Margin="2">功能限制</Button>
+      </UniformGrid>
+     </Border>
+     <Border Style="{StaticResource Card}" Padding="8,6" Effect="{x:Null}">
+      <StackPanel x:Name="lessonRows"/>
+     </Border>
+     <DockPanel Margin="4,13,4,0">
+      <Button x:Name="aboutPractice" Style="{StaticResource Main}" DockPanel.Dock="Right" Margin="10,0,0,0">模拟注册</Button>
+      <Button x:Name="aboutHelp" DockPanel.Dock="Right">使用指南</Button>
+      <TextBlock Style="{StaticResource Muted}" Margin="0,0,12,0">练习页只用虚构资料，不提交表单。</TextBlock>
+     </DockPanel>
+    </StackPanel>
    </ScrollViewer>
   </Grid>
  </DockPanel>

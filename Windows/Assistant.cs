@@ -13,7 +13,7 @@ using System.Web.Script.Serialization;
 using System.Reflection;
 
 [assembly: AssemblyTitle("注册助手 · Windows")]
-[assembly: AssemblyVersion("8.3.0.0")]
+[assembly: AssemblyVersion("8.4.0.0")]
 
 public class Records {
     public List<string> Sites = new List<string>();
@@ -24,6 +24,7 @@ public class Records {
 }
 
 public partial class Assistant : Window {
+    internal static readonly string ReleaseVersion = typeof(Assistant).Assembly.GetName().Version.ToString(2);
     readonly string path;
     Records data;
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
@@ -40,7 +41,7 @@ public partial class Assistant : Window {
                 var main = new Assistant(test ? null : Path.Combine(Environment.GetFolderPath(
                     Environment.SpecialFolder.LocalApplicationData), "SignUpAssistant", "records-v1.bin"));
                 app.Run(main);
-            } catch { MessageBox.Show("启动失败。请核对 Windows 用户、依赖文件与访问权限。原文件未自动重置。"); }
+            } catch { MessageBox.Show("启动失败。请退出旧版并完整解压 ZIP，使用原 Windows 用户重试。若数据文件无法读取，请保留原文件，不要覆盖。"); }
         }
     }
 
@@ -100,6 +101,10 @@ public partial class Assistant : Window {
             Process.Start(new ProcessStartInfo(origin) { UseShellExecute = true });
     }
     void Demo() {
+        if (!File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "practice.html"))) {
+            status.Text = "未找到练习页。请将整个 ZIP 解压到新目录，再打开程序。";
+            return;
+        }
         if (Confirm("用系统浏览器打开随包练习页？请只填虚构资料。"))
             Process.Start(new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
                 "practice.html")) { UseShellExecute = true });

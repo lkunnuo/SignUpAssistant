@@ -1,20 +1,30 @@
-﻿# 注册助手 · Windows 8.3.0
+﻿# 注册助手 · Windows 8.4
 
-Windows 便携版沿用 Mac 8.2 的主要布局，并参考 8.4 的关于页和加号邮箱入口。默认离线，可使用本地文本预览或主动连接个人 Gmail（预览功能）。没有自动注册、自动填表、提取验证码或自动提交功能。
+Windows 便携版采用原生 WPF 界面，与 Mac 8.4 同步更新了软件内的介绍和指南。默认离线，可使用本地文本预览或主动连接个人 Gmail（预览功能）。没有自动注册、自动填表、提取验证码或自动提交功能。
 
 ![Windows 首页](Home-Windows.png)
 
 ## 安装和校验
 
-1. 从本项目 Windows 发布页下载 SignUpAssistant-8.3.0-Windows.zip 和 SHA256SUMS.txt。用 PowerShell 在下载目录执行以下命令，核对两行中的 SHA-256 数值。若不一致，请停止并重新下载。
+1. 从[Windows 8.4 发布页](https://github.com/lkunnuo/SignUpAssistant/releases/tag/windows-v8.4)下载 SignUpAssistant-8.4-Windows.zip 和 SHA256SUMS.txt。用 PowerShell 在下载目录执行以下命令，核对两行中的 SHA-256 数值。若不一致，请停止并重新下载。
 
    ```powershell
-   Get-FileHash .\SignUpAssistant-8.3.0-Windows.zip -Algorithm SHA256
+   Get-FileHash .\SignUpAssistant-8.4-Windows.zip -Algorithm SHA256
    Get-Content .\SHA256SUMS.txt
    ```
 
-2. 推荐 Windows 11 x64 和 .NET Framework 4.8.1。右键 ZIP 选择“全部解压”，打开 SignUpAssistant 文件夹，双击 SignUpAssistant.exe。保留整个目录，尤其是 DLL、练习页和说明。升级请退出旧版并解压到新目录，勿混用旧文件。8.2.1 和 8.2.2 的本地记录继续可用。
+2. 推荐 Windows 11 x64 和 .NET Framework 4.8.1。右键 ZIP 选择“全部解压”，打开 SignUpAssistant 文件夹，双击 SignUpAssistant.exe。保留整个目录，尤其是 DLL、练习页和说明。升级请退出旧版并解压到新目录，勿混用旧文件。使用原 Windows 用户启动，沿用 8.2.1、8.2.2 和 8.3.0 的本地数据文件，无需手动搬移。窗口中显示 8.4，文件版本为 8.4.0.0。
 3. 本版未做 Authenticode 签名。无需管理员权限。若系统保护或组织策略阻止运行，请停止并联系管理员，保留系统保护设置。校验值只能帮助检查文件完整性。
+
+## 从「关于注册助手」开始
+
+点击左下角的「关于注册助手」，或从「设置」中打开同名入口。按 F1 打开「使用指南」后，点「查看全部 9 条指引」也能进入。选择一个条目可以查看具体步骤，前往对应页面，或返回刚才的分区。
+
+- **快速上手**　从选网站、查收邮件到确认后记录账号。首次使用可点「模拟注册」在本机练习。
+- **隐私与权限**　查看本机保存哪些数据、何时访问邮箱，以及浏览器、文件和剪贴板可能留下的记录。
+- **功能限制**　了解哪些步骤需要自己完成、加号邮箱如何收信，以及找不到邮件时如何排查。
+
+![关于注册助手](About-Windows.png)
 
 ## Gmail 手动收信（预览）
 
@@ -54,11 +64,11 @@ Windows 便携版沿用 Mac 8.2 的主要布局，并参考 8.4 的关于页和�
 在仓库 Windows 目录使用 PowerShell 7 和系统 Framework64 C# 编译器。构建时从 NuGet 下载 packages.lock 中的依赖并验证 SHA-256，依赖许可见 Dependencies.txt 及随包 THIRD-PARTY-NOTICES.TXT。输出目录应尚不存在。先关闭正在运行的注册助手。
 
 ```powershell
-.\build.ps1 -Out ..\..\dist-830
-Expand-Archive ..\..\dist-830\SignUpAssistant-8.3.0-Windows.zip ..\..\check-830
-.\test.ps1 ..\..\check-830\SignUpAssistant\SignUpAssistant.exe
+.\build.ps1 -Out ..\..\dist-840
+Expand-Archive ..\..\dist-840\SignUpAssistant-8.4-Windows.zip ..\..\check-840
+.\test.ps1 ..\..\check-840\SignUpAssistant\SignUpAssistant.exe
 ```
 
-测试通过 --preview-only 启动并关闭解压后的 EXE（不读写个人记录），比较系统提取的图标与 ICO。随后从同一二进制加载窗口，在临时目录中使用合成数据驱动按钮和文件读取，模拟确认与取消，检查 HTTPS 限制、去重、收件人匹配、64 KiB 边界、账号删除、加密重启、重置与损坏文件保护。测试保留临时目录供排查。Gmail 测试通过内存模拟 IMAP 对话和合成邮件驱动登录弹窗、摘要、过滤、只读正文、拒绝登录、空箱、刷新和取消。未使用任何真实账号，未验证 Google 服务器握手、实际认证、投递、真实注册、文件选择器交互、全部显示缩放组合或其他 Windows 版本。
+测试通过 --preview-only 启动并关闭解压后的 EXE（不读写个人记录），比较系统提取的图标与 ICO。随后从同一二进制加载窗口，在临时目录中使用合成数据驱动按钮和文件读取，模拟确认与取消，检查介绍页三个分区及九条指引、空搜索恢复、 HTTPS 限制、去重、收件人匹配、64 KiB 边界、账号删除、加密重启、重置与损坏文件保护。用旧格式的合成加密数据验证 8.2 和 8.3 记录读取、8.3 外观与隐藏网站保留，以及保存和重启后地址与账号仍在。测试保留临时目录供排查。Gmail 测试通过内存模拟 IMAP 对话和合成邮件驱动登录弹窗、摘要、过滤、只读正文、拒绝登录、空箱、刷新和取消。未使用任何真实账号，未验证 Google 服务器握手、实际认证、投递、真实注册、文件选择器交互、全部显示缩放组合或其他 Windows 版本。
 
 本版没有内嵌浏览器、密码库、Mac 数据迁移或完整 Mac 图解指南。图标为本项目 02A「云瓷」的 Windows 多尺寸转换，见 ATTRIBUTION.md。未另行授予素材或第三方权利。
