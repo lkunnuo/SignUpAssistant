@@ -78,6 +78,43 @@ func discover(_ rows: [[String]], _ target: String, _ known: [Entry]) -> [Entry]
   }
   return out
 }
+enum GmailPlus {
+  // Only personal Gmail addresses support this shortcut. Leave forwarding addresses alone.
+  static func base(_ value: String) -> String? {
+    let clean = value.cleaned
+    guard valid(clean), clean.hasSuffix("@gmail.com") else { return nil }
+    let local = clean.dropLast("@gmail.com".count)
+    let name = local.prefix(while: { $0 != "+" })
+    let address = String(name) + "@gmail.com"
+    return address.gmail ? address : nil
+  }
+  static func mailboxes(_ inputs: [String]) -> [String] {
+    var seen = Set<String>()
+    return inputs.compactMap(base).filter {
+      seen.insert($0.replacingOccurrences(of: ".", with: "")).inserted
+    }
+  }
+  static func label(excluding previous: String, saved: [Entry], random: () -> String = randomTag)
+    -> String
+  {
+    var used = Set([previous.cleaned, "awsquick"])
+    for entry in saved {
+      let address = entry.email.cleaned
+      guard address.hasSuffix("@gmail.com"), let start = address.firstIndex(of: "+") else {
+        continue
+      }
+      used.insert(String(address[address.index(after: start)...].dropLast("@gmail.com".count)))
+    }
+    var tag = random()
+    while used.contains(tag) { tag = random() }
+    return tag
+  }
+  private static func randomTag() -> String {
+    let alphabet = Array("abcdefghjkmnpqrstuvwxyz23456789")
+    return String((0..<8).map { _ in alphabet.randomElement()! })
+  }
+}
+
 func quickEntry(_ input: String, _ owner: String, _ saved: [Entry]) -> Entry? {
   let target = input.cleaned
   let alias = build(target, "awsquick", "Gmail +")

@@ -109,6 +109,7 @@ private struct WebsiteEditor: View {
 
 struct Start: View {
   let entries: [Entry]
+  let generatePlus: () -> Void
   @ObservedObject var directory = Directory.shared
   @ObservedObject var ws = Workspace.shared
   @ObservedObject var site = Site.shared
@@ -263,6 +264,8 @@ struct Start: View {
   }
   var savedAddresses: some View {
     Menu {
+      Button("生成加号邮箱…", systemImage: "envelope.badge", action: generatePlus)
+      Divider()
       if valid(options.defaultEmail.cleaned) {
         Button("默认 · " + options.defaultEmail) { ws.email = options.defaultEmail }
       }
@@ -277,7 +280,7 @@ struct Start: View {
         Text("地址簿").font(.system(size: 13, weight: .medium))
       }.foregroundStyle(accent)
     }.menuIndicator(.visible).menuStyle(.borderlessButton).fixedSize()
-      .help("选择已有邮箱，或前往「邮箱与别名」添加地址").spot("sites.addresses")
+      .help("生成 Gmail 加号邮箱或选择已有地址").spot("sites.addresses")
   }
   var accountField: some View {
     fieldSurface(2) {

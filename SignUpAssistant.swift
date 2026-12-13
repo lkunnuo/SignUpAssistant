@@ -42,8 +42,12 @@ enum Page: Int, CaseIterable, Identifiable {
 }
 
 struct HelpCommands: Commands {
+  @Environment(\.openWindow) private var openWindow
   @FocusedValue(\.guideAction) private var action
   var body: some Commands {
+    CommandGroup(replacing: .appInfo) {
+      Button("关于注册助手") { openWindow(id: ProductInfo.windowID) }
+    }
     CommandGroup(replacing: .help) {
       Button("当前页面分步引导") { action?() }
         .disabled(action == nil).keyboardShortcut("/", modifiers: .command)
@@ -66,6 +70,10 @@ struct HelpCommands: Commands {
       Window("注册助手 · 注册窗口", id: "registration") {
         RegisterWindow().preferredColorScheme(options.scheme)
       }.defaultSize(width: 1220, height: 800).restorationBehavior(.disabled).defaultLaunchBehavior(
+        .suppressed)
+      Window("关于注册助手", id: ProductInfo.windowID) {
+        AboutView().preferredColorScheme(options.scheme)
+      }.windowResizability(.contentSize).restorationBehavior(.disabled).defaultLaunchBehavior(
         .suppressed)
       Settings {
         Preferences().preferredColorScheme(options.scheme)

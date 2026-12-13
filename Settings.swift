@@ -35,6 +35,7 @@ import SwiftUI
 }
 
 struct Preferences: View {
+  @Environment(\.openWindow) private var openWindow
   @ObservedObject var options = Options.shared
   @ObservedObject var directory = Directory.shared
   @State private var tab = 0
@@ -145,8 +146,11 @@ struct Preferences: View {
           BrandIcon(size: 58)
           VStack(alignment: .leading, spacing: 4) {
             Text("注册助手").font(.title2.bold())
-            Text("版本 8.2  ·  macOS").foregroundStyle(.secondary)
+            Text("版本 \(ProductInfo.version)  ·  macOS").foregroundStyle(.secondary)
           }
+          Spacer()
+          Button("关于注册助手") { openWindow(id: ProductInfo.windowID) }
+            .controlSize(.large).spot("settings.about")
         }
         Text("网站收藏、邮箱和索引保存在此 Mac 的偏好设置中。完整手机号、用户名和密码保存在系统钥匙串。关闭注册窗口会结束内置网页会话。").fixedSize(
           horizontal: false, vertical: true)

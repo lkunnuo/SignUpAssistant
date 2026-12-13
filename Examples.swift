@@ -193,7 +193,10 @@ extension Feature {
     case "sites.addresses":
       return .init(
         home + "  /  邮箱一栏右侧",
-        [[.action("地址簿", "book.closed"), .arrow, .menu(alias)], [.symbol("at", "管理邮箱与别名…")]],
+        [
+          [.action("地址簿", "book.closed"), .arrow, .menu(alias)],
+          [.action("生成加号邮箱…"), .arrow, .action("保存并使用")],
+        ],
         "选中的地址会出现在邮箱栏。")
     case "sites.random":
       return .init(
@@ -297,6 +300,14 @@ extension Feature {
     case "aliases.add":
       return .init(
         aliases, [[.action("添加地址", "plus"), .arrow, .menu("普通邮箱")]], "不需要创建别名时，直接填原邮箱即可。")
+    case "aliases.plus":
+      return .init(
+        aliases,
+        [
+          [.action("生成加号邮箱", "envelope.badge"), .arrow, .field("收件邮箱", gmail)],
+          [.field("加号标签", "mx7k3d8p"), .action("换一个", "arrow.triangle.2.circlepath")],
+          [.pass("mina+mx7k3d8p@gmail.com"), .arrow, .action("保存地址")],
+        ], "标签自动生成。要自己命名，直接改写加号标签即可。")
     case "aliases.import":
       return .init(
         aliases,
@@ -351,7 +362,7 @@ extension Feature {
       return .init(
         addr,
         [
-          [.label("Gmail +"), .field("加号标签", "books")],
+          [.label("Gmail +"), .field("加号标签", "books"), .action("换一个")],
           [.label("自有域名"), .field("转发地址", "books@alias.example")],
         ], "根据顶部选择的类型，只填当前显示的那一项。")
     case "address.purpose":
@@ -584,6 +595,13 @@ extension Feature {
         "设置  /  收信",
         [[.label("最多等待"), .menu("3 分钟")], [.symbol("clock", "时间到"), .arrow, .pass("自动停止")]],
         "不想继续等待时，随时可以点「停止等待」。")
+    case "main.about", "settings.about":
+      return .init(
+        "关于注册助手",
+        [
+          [.action("关于注册助手", "info.circle"), .arrow, .menu("快速上手")],
+          [.label("隐私与权限"), .label("功能限制"), .action("模拟注册", "graduationcap")],
+        ], "点介绍中的任意一行，直接查看对应步骤。")
     case "settings.restore":
       return .init(data, [[.action("恢复预设"), .arrow, .site]], "回到常用网站查找之前移除的预设。")
     case "settings.reset":

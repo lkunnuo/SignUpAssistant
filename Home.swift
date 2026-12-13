@@ -177,6 +177,7 @@ struct Desk: View {
   func copyAlias(_ e: Entry) {
     ui.note = Clipboard.copy(e.email)
   }
+  @State private var applyToSite = false
   @State private var editing = false
   @State private var testing = false
   @State private var importing = false
@@ -190,10 +191,24 @@ struct Desk: View {
           || [e.email, e.target, e.purpose].contains { $0.lowercased().contains(ui.query.cleaned) })
     }
   }
-  func newEntry() {
-    target = lastTarget.isEmpty ? Options.shared.defaultEmail : lastTarget
-    ui.method = methods[0]
+  var gmailChoices: [String] {
+    GmailPlus.mailboxes(
+      [lastTarget, options.defaultEmail, workspace.email] + records.map { $0.target })
+  }
+  func changeLabel() {
+    ui.label = GmailPlus.label(excluding: ui.label, saved: records)
+  }
+  func newEntry(plus: Bool = false, fromSite: Bool = false) {
+    applyToSite = fromSite
+    if plus {
+      let preferred = fromSite ? workspace.email : (current?.target ?? "")
+      target = GmailPlus.base(preferred) ?? gmailChoices.first ?? ""
+    } else {
+      target = lastTarget.isEmpty ? options.defaultEmail : lastTarget
+    }
+    ui.method = plus ? "Gmail +" : methods[0]
     ui.label = ""
+    if plus { changeLabel() }
     ui.purpose = ""
     ui.owner = ""
     mail.clear()
@@ -240,12 +255,19 @@ struct Desk: View {
         "按功能查找步骤，或按 ⌘/ 开始分步引导"
       ).spot("main.manual")
       Divider().padding(.horizontal, 10).padding(.vertical, 8)
-      HStack {
-        Image(systemName: "internaldrive")
-        Text("本机存储")
-        Spacer()
-        Text("8.2").monospacedDigit()
-      }.font(.callout).foregroundStyle(.secondary).padding(.horizontal, 13).padding(.bottom, 13)
+      Button {
+        open(id: ProductInfo.windowID)
+      } label: {
+        HStack(spacing: 6) {
+          Image(systemName: "info.circle")
+          Text("关于注册助手")
+          Spacer()
+          Text(ProductInfo.version).monospacedDigit()
+        }.font(.callout.weight(.medium)).contentShape(Rectangle())
+      }.buttonStyle(.plain).foregroundStyle(.secondary).padding(.horizontal, 13).padding(
+        .bottom, 13
+      )
+      .help("介绍、快速上手、隐私与功能限制").spot("main.about")
     }.padding(12).frame(width: 218).glassEffect(.regular, in: .rect(cornerRadius: 28))
   }
   func field(_ caption: String, _ placeholder: String, _ value: Binding<String>) -> some View {
@@ -264,7 +286,12 @@ struct Desk: View {
       }
       Picker("地址类型", selection: $ui.method) { ForEach(methods, id: \.self) { Text($0).tag($0) } }
         .pickerStyle(.segmented).labelsHidden().controlSize(.large).onChange(of: ui.method) {
-          _, _ in ui.label = ""
+          _, next in
+          ui.label = ""
+          if next == "Gmail +" {
+            target = GmailPlus.base(target) ?? gmailChoices.first ?? ""
+            changeLabel()
+          }
         }.spot("address.type")
       HStack {
         ManualLink(.virtual, "虚拟邮箱的要求")
@@ -273,14 +300,26 @@ struct Desk: View {
       }.font(.callout)
       let plus = ui.method == "Gmail +" || !ui.manual
       let direct = ui.method == "普通邮箱"
-      field(direct ? "邮箱地址" : "收件邮箱", plus ? "原始 Gmail 地址" : "name@example.com", $target).spot(
-        "address.target")
+      HStack(alignment: .bottom, spacing: 10) {
+        field(direct ? "邮箱地址" : "收件邮箱", plus ? "原始 Gmail 地址" : "name@example.com", $target)
+        if plus && !gmailChoices.isEmpty {
+          Menu("选择邮箱") {
+            ForEach(gmailChoices, id: \.self) { item in Button(item) { target = item } }
+          }.fixedSize().controlSize(.large)
+        }
+      }.spot("address.target")
       if ui.manual {
-        if !direct {
-          field(
-            ui.method == "Gmail +" ? "加号标签" : "转发地址",
-            ui.method == "Gmail +" ? "1–32 位英文字母或数字" : "已配置的完整别名", $ui.label
-          ).spot("address.tag")
+        if ui.method == "Gmail +" {
+          HStack(alignment: .bottom, spacing: 10) {
+            field("加号标签", "1–32 位英文字母或数字", $ui.label)
+            Button(action: changeLabel) {
+              Label(
+                ui.label.cleaned.isEmpty ? "自动生成" : "换一个",
+                systemImage: "arrow.triangle.2.circlepath")
+            }.buttonStyle(.bordered).controlSize(.large).help("生成一个新的随机标签，也可以直接编辑")
+          }.spot("address.tag")
+        } else if !direct {
+          field("转发地址", "已配置的完整别名", $ui.label).spot("address.tag")
         }
         field("用途（选填）", "例如，个人邮箱", $ui.purpose).spot("address.purpose")
       } else {
@@ -315,11 +354,17 @@ struct Desk: View {
       HStack {
         Button("取消") { editing = false }.formShortcut(.cancelAction).buttonStyle(.glass)
         Spacer()
-        Button("保存地址") {
+        Button(applyToSite && ui.method == "Gmail +" ? "保存并使用" : "保存地址") {
+          guard readable, !preview.isEmpty else { return }
           editing = false
           filter = "全部"
           lastTarget = target.cleaned
           if ui.manual { add() } else { generate() }
+          if applyToSite && ui.method == "Gmail +" {
+            workspace.kind = .email
+            workspace.email = preview
+            ui.note = "加号邮箱已保存并填入首页。"
+          }
         }.mainAction().formShortcut(.defaultAction).disabled(
           preview.isEmpty || !readable
         ).spot("address.save")
@@ -386,10 +431,11 @@ struct Desk: View {
         Spacer(minLength: 30)
         LetterArt(adding: true).scaleEffect(0.82).padding(.bottom, 5)
         Text("添加第一个邮箱").font(.system(size: 25, weight: .bold))
-        Text("先添加能收信的常用邮箱。已有 Gmail 加号别名时，也可以从邮件导入。").font(.system(size: 14)).foregroundStyle(
+        Text("有 Gmail？点「生成加号邮箱」即可预览新别名，来信仍进原收件箱。").font(.system(size: 14)).foregroundStyle(
           .secondary)
         HStack(spacing: 12) {
           createButton
+          plusButton
           importButton
         }.padding(.top, 10)
         Spacer(minLength: 20)
@@ -400,8 +446,20 @@ struct Desk: View {
       }
     }.frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(.rect(cornerRadius: 25))
   }
+  var plusButton: some View {
+    Button {
+      newEntry(plus: true)
+    } label: {
+      Label("生成加号邮箱", systemImage: "envelope.badge")
+    }.buttonStyle(.bordered).controlSize(.large).spot("aliases.plus")
+      .help("用原 Gmail 生成一个加号别名")
+  }
   var createButton: some View {
-    Button(action: newEntry) { Label("添加地址", systemImage: "plus") }.mainAction().formShortcut(
+    Button {
+      newEntry()
+    } label: {
+      Label("添加地址", systemImage: "plus")
+    }.mainAction().formShortcut(
       KeyboardShortcut("n")
     ).spot("aliases.add")
   }
@@ -462,6 +520,7 @@ struct Desk: View {
         Spacer()
         if !records.isEmpty {
           importButton
+          plusButton
           createButton
         }
       }
@@ -575,7 +634,8 @@ struct Desk: View {
         rail
         Group {
           switch workspace.page {
-          case .sites: Start(entries: records)
+          case .sites:
+            Start(entries: records, generatePlus: { newEntry(plus: true, fromSite: true) })
           case .inbox: Inbox()
           case .library: LibraryView()
           case .aliases: aliases

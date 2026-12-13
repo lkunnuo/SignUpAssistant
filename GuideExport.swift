@@ -51,7 +51,7 @@
           "<a href='#c\(topic.id)'>\(escaped(topic.name))<small>\(topic.features.count)</small></a>"
       }
       doc += """
-        </nav></aside><div><p class="kicker">版本 8.2　·　离线阅读</p>
+        </nav></aside><div><p class="kicker">版本 8.4　·　离线阅读</p>
         <p>第一次用？先在注册助手首页点「模拟注册」，用示例资料练一次。打开软件里的「使用指南」，点「边看边做」可以把教程缩到屏幕一侧。下图仅供对照，操作请回到应用内完成。</p>
         """
       for topic in items {
@@ -93,7 +93,7 @@
         });
         </script></body></html>
         """
-      let url = URL(fileURLWithPath: "build/注册助手-8.2-图解指南.html")
+      let url = URL(fileURLWithPath: "build/注册助手-8.4-图解指南.html")
       try doc.write(to: url, atomically: true, encoding: .utf8)
       let config = WKWebViewConfiguration()
       config.websiteDataStore = .nonPersistent()

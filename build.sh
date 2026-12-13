@@ -16,8 +16,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>注册助手</string>
 <key>CFBundleExecutable</key><string>注册助手</string>
 <key>CFBundleIdentifier</key><string>app.quickalias.distribution</string>
-<key>CFBundleVersion</key><string>82</string>
-<key>CFBundleShortVersionString</key><string>8.2</string>
+<key>CFBundleVersion</key><string>84</string>
+<key>CFBundleShortVersionString</key><string>8.4</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIconName</key><string>AppIcon</string>
@@ -36,7 +36,7 @@ xcrun swiftc -target "$(uname -m)-apple-macosx26.0" -D MAIL_READER -O -parse-as-
 codesign --force --sign - "$helpers/MailReader"
 codesign --force --sign - "$app"
 codesign --verify --strict --deep "$app"
-archive="注册助手-8.2-macOS-$(uname -m).zip"
+archive="注册助手-8.4-macOS-$(uname -m).zip"
 (cd "$stage" && /usr/bin/zip -q -X -r "$archive" 注册助手.app)
 mv -f "$stage/$archive" "build/$archive"
 echo "Created build/$archive"

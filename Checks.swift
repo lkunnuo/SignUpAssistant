@@ -29,6 +29,28 @@
       print("PASS · isolated preferences, change notifications, persistence and reset")
       try await MailChecks.run()
       let tg = "example@gmail.com"
+      precondition(GmailPlus.base(" Ex.Ample+books@gmail.com ") == "ex.ample@gmail.com")
+      precondition(GmailPlus.base("non@gmail.com.example") == nil)
+      precondition(GmailPlus.base("reader@example.com") == nil)
+      precondition(GmailPlus.base("+bad@gmail.com") == nil)
+      precondition(
+        GmailPlus.mailboxes(["", "ex.ample+books@gmail.com", tg, "second@gmail.com"]) == [
+          "ex.ample@gmail.com", "second@gmail.com",
+        ])
+      let existingPlus = Entry(
+        email: "ex.ample+BOOKS@gmail.com", target: tg, purpose: "", method: "Gmail +")
+      var candidates = ["books", "awsquick", "previous", "newlabel"].makeIterator()
+      let unique = GmailPlus.label(
+        excluding: "PREVIOUS", saved: [existingPlus], random: { candidates.next()! })
+      precondition(unique == "newlabel")
+      let automatic = GmailPlus.label(excluding: "", saved: [existingPlus])
+      let rerolled = GmailPlus.label(excluding: automatic, saved: [existingPlus])
+      precondition(automatic.count == 8 && rerolled.count == 8 && automatic != rerolled)
+      precondition(build(tg, automatic, "Gmail +") == "example+" + automatic + "@gmail.com")
+      precondition(!LessonHit.results("生成加号邮箱").isEmpty)
+      print(
+        "PASS · Gmail + automatic label, changing label, existing tags, address normalization and exclusions"
+      )
       let a = quickEntry(tg, "", [])!
       precondition(a.email == "example+awsquick@gmail.com")
       precondition(quickEntry("Ex.ample@gmail.com", "", [a])?.id == a.id)
@@ -94,6 +116,15 @@
       precondition(LessonHit.results("转发").contains { $0.feature.id == "virtual.forward" })
       print(
         "PASS · offline practice, incorrect answer recovery, backtracking and Chinese help search")
+      let lessons = AboutSection.allCases.flatMap(\.lessons)
+      precondition(lessons.count == 9 && Set(lessons.map(\.id)).count == lessons.count)
+      precondition(LessonHit.results("关于注册助手").contains { $0.feature.id == "main.about" })
+      for lesson in lessons {
+        precondition(!lesson.title.isEmpty && !lesson.detail.isEmpty)
+        precondition(NSImage(systemSymbolName: lesson.icon, accessibilityDescription: nil) != nil)
+        precondition(lesson.topic.features.contains { $0.id == lesson.step && $0.example != nil })
+      }
+      print("PASS · Chinese About sections, nine illustrated destinations and guide search")
       let chapters = GuideTopic.allCases
       for t in chapters {
         precondition(
